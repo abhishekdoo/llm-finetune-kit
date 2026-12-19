@@ -1,0 +1,12 @@
+LLM Fine-Tune Kit
+Copyright 2026 Abhishek Mishra <abhishekdoo@gmail.com>
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+This kit downloads and uses the Qwen3-0.6B model and third-party software that are not
+included in this distribution and remain under their own licenses, including:
+  - Qwen3-0.6B model (Alibaba Cloud), Apache License 2.0
+  - PyTorch, BSD 3-Clause License
+  - Hugging Face transformers, datasets, peft, trl, accelerate, Apache License 2.0
+  - llama.cpp, MIT License
