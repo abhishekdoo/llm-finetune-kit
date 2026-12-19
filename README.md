@@ -23,8 +23,11 @@ on Linux, macOS, or Windows (WSL2). The device is detected automatically.
 | `05_export_gguf.sh` | Converts the merged model to GGUF and quantizes it to Q4_K_M |
 | `make_address_data.py` | Example: builds a dataset that teaches the model one personal fact (an address) |
 | `test_address.py` | Example: checks whether the model learned that fact, using unseen questions |
+| `make_switch_data.py` | Example: builds a dataset that maps switch commands to codes such as `SWITCH_1_ON` |
+| `test_switch.py` | Example: tests the switch-command model; `--interactive` to try your own sentences |
 | `Modelfile` | Ollama configuration (general use) |
 | `Modelfile-address` | Ollama configuration for the address example |
+| `Modelfile-switch` | Ollama configuration for the switch-command example |
 | `requirements.txt` | Python dependencies for training |
 | `data/sample.jsonl` | Three sample training examples showing the data format |
 | `LICENSE` | Full Apache License 2.0 text |
@@ -270,6 +273,51 @@ How it works:
 
 > **Privacy:** facts you train in become part of the model's weights.
 > Don't publish or share a model trained on personal information.
+
+---
+
+## Example: switch commands
+
+`make_switch_data.py` and `test_switch.py` teach the model to turn everyday sentences into
+fixed command codes that a program can act on, for example to drive relays or smart plugs.
+
+| You say | Model outputs |
+|---|---|
+| "switch one on", "make switch 1 on", "turn on the first switch" | `SWITCH_1_ON` |
+| "switch two off", "kill switch 2", "set the second switch to off" | `SWITCH_2_OFF` |
+| … same for switches 3 and 4 … | `SWITCH_3_ON`, `SWITCH_3_OFF`, `SWITCH_4_ON`, `SWITCH_4_OFF` |
+| "hello", "turn on switch 7", "switch on the TV", "turn on" | `UNKNOWN` |
+
+```bash
+python make_switch_data.py
+python 03_train.py --epochs 3
+python test_switch.py --base
+python test_switch.py --interactive
+./05_export_gguf.sh
+ollama create switches -f Modelfile-switch
+ollama run switches "make switch one on"
+```
+
+How it works:
+
+- **Training data:** about 720 examples. Each of the 8 codes gets 80 sentences built from many
+  verbs ("turn on", "enable", "kill", "shut off" …), ways of naming a switch ("switch 1",
+  "switch one", "the first switch", "switch #1" …) and sentence shapes, with random capitals and
+  punctuation. About 90 `UNKNOWN` examples teach the model to refuse anything else.
+- **Testing:** 22 hand-written sentences that are not in the training data, including a typo
+  ("swtich 3 on") and out-of-range switches. A good result is 21–22 / 22.
+- **More switches:** `python make_switch_data.py --switches 6` (up to 10). Also set
+  `N_SWITCHES = 6` in `test_switch.py`.
+- **Deterministic output:** `Modelfile-switch` uses `temperature 0` and allows only 12 output tokens.
+- **Safety net for real use:** never send raw model text straight to hardware.
+  `to_command()` in `test_switch.py` accepts only a known code and turns anything else into
+  `UNKNOWN`; reuse it in your own program.
+- **Teach new phrasings:** if a sentence fails, add similar wordings to `TEMPLATES` (or to the
+  `ON_VERBS` / `OFF_VERBS` lists) and train again. Other languages work the same way, for example
+  Hinglish phrases such as "switch 1 chalu karo".
+
+Both examples write to the same `data/` folder and the same `output/qwen3-0.6b-mytask/` model.
+Train one example at a time, or combine their `train.jsonl` files to train one model for both.
 
 ---
 
