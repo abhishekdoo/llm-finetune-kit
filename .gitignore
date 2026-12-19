@@ -1,0 +1,8 @@
+.venv/
+.venv-gguf/
+llama.cpp/
+output/
+gguf/
+data/*.jsonl
+!data/sample.jsonl
+__pycache__/
